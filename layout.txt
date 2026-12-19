@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><title>MoMo | Transaction review</title>
+<style>
+*{box-sizing:border-box}body{margin:4vh auto;background:#eef4f3;color:#14383e;max-width:990px;font:17px/1.5 system-ui;padding:0 20px}small,b{color:#08796b}h1{letter-spacing:-1px;margin:6px 0 20px}main,details{background:white;border-radius:18px;padding:24px;margin-bottom:16px}section{display:grid;grid-template-columns:1fr 1fr;gap:14px}input,select,button{width:100%;padding:10px;border:1px solid #acc5c3;border-radius:8px;font:inherit;color:inherit}button{background:#075b55;color:white;font-weight:bold;margin:18px 0 0;cursor:pointer}summary{cursor:pointer;font-weight:bold}output{display:block;font-size:20px;background:#dff7ed;padding:14px;margin-top:12px;border-radius:9px}output:empty{display:none}table{width:100%;font-size:16px;text-align:right}th,td{padding:6px;border-bottom:1px solid #ddd}details{overflow:auto}label{font-size:16px}
+</style>
+<small>CS254 &nbsp; / &nbsp; MOBILE MONEY &nbsp; / &nbsp; PAYSIM</small>
+<h1>Should we review this payment?</h1>
+<main><form><section><label>Test example<select id="cases"></select></label><label>Transaction type<select id="kind"><option>Transfer</option><option>Cash out</option></select></label></section>
+<section id="fields"></section><button>Check transaction</button><output></output></form></main>
+<details><summary>How it works &nbsp; / &nbsp; Test results</summary><p>Transaction → Balance checks → 40 decision trees → Average score → Review decision</p>@TABLE<p>TP = fraud caught · FP = false alarms · FN = fraud missed · TN = genuine payments cleared</p></details>
+<small>Simulated transactions only. Scores are model estimates. An alert calls for review.</small>
+<script>
+// ChatGPT (OpenAI), 19 Dec 2026: local scoring with exported forest.
+const [examples,cut,trees]=@DATA;
+const form=document.querySelector('form'),out=document.querySelector('output');
+Object.keys(examples).forEach((k,i)=>cases.add(new Option('Example '+(i+1),k)));
+for(let name of ['Amount','Sender before','Sender after','Recipient before','Recipient after'])fields.innerHTML+='<label>'+name+'<input type=number required min=0 max=100000000000 step=0.01></label>';
+const inputs=[...document.querySelectorAll('input')];
+function resetCase(){let [c,...v]=examples[cases.value][0];kind.selectedIndex=c;inputs.forEach((el,i)=>el.value=v[i]);out.value=''}
+cases.onchange=resetCase;resetCase();form.oninput=()=>out.value='';
+function pct(n){return (100*n).toFixed(2)+'%'}
+form.onsubmit=event=>{
+event.preventDefault();
+let [a,b,d,e,f]=inputs.map(el=>+el.value),v=[kind.selectedIndex,a,b,d,e,f],x=v.concat([b-a-d,e+a-f,a-b].map(n=>Math.round(n*100)/100)).map(Math.fround);
+let s=trees.reduce((sum,t)=>{while(Array.isArray(t))t=t[x[t[0]]<=t[1]?2:3];return sum+t},0)/trees.length;
+let [original,truth]=examples[cases.value];
+out.style.background=s>=cut?'#fff0ce':'#dff7ed';
+out.value=(s>=cut?'Review needed':'No alert')+'   |   Score '+pct(s)+'   |   Threshold '+pct(cut)+(v.every((n,i)=>n===original[i])?'   |   Actual label: '+(truth?'Fraud':'Genuine'):'');
+}
+</script>
